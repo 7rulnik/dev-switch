@@ -9,7 +9,8 @@ On Android 13+ the app has a button that asks System UI to add the Dev mode tile
 - **Keep screen on**: sets the screen timeout to "never" and restores the old value when switched off
 - **Disable adb authorization timeout**: sets `adb_allowed_connection_time` to 0 so computers stay authorized,
   as the Developer options switch does; switching it off brings back the previous timeout (7 days by default).
-  It is left out of "Turn everything on/off".
+  It is left out of "Turn everything on/off". Switching it off asks first: Android may then revoke
+  paired computers at once, including the one you're connected from.
 - **Bluetooth HCI snoop log**: shows the current mode and opens Developer options at its Bluetooth page.
   The mode is a system property (`persist.bluetooth.btsnooplogmode`) that only system apps may set, so the app can't switch it.
 

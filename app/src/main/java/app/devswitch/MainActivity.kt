@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -118,6 +119,29 @@ private fun MainScreen() {
         if (state.wireless) finder.start()
         onDispose { finder.stop() }
     }
+    var confirmAuthTimeout by remember { mutableStateOf(false) }
+    if (confirmAuthTimeout) {
+        // Android drops computers it hasn't recorded connecting within the timeout as soon as the timeout
+        // comes back; while it was off, it may not have recorded any, so even this computer can be revoked.
+        AlertDialog(
+            onDismissRequest = { confirmAuthTimeout = false },
+            title = { Text("Turn the timeout back on?") },
+            text = {
+                Text(
+                    "Android may revoke paired computers right away, including the one you're connected from. " +
+                        "Its open connection keeps working, but the next one will need pairing again.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmAuthTimeout = false
+                    change { DevSettings.setAuthForever(context, false) }
+                }) { Text("Turn on timeout") }
+            },
+            dismissButton = { TextButton(onClick = { confirmAuthTimeout = false }) { Text("Cancel") } },
+        )
+    }
+
     val address = state.wifiIp?.let { ip -> port?.let { "$ip:$it" } }?.takeIf { state.wireless }
 
     Column(
@@ -176,22 +200,8 @@ private fun MainScreen() {
                 },
                 checked = state.authForever,
                 enabled = state.canWrite,
-            ) { on -> change { DevSettings.setAuthForever(context, on) } }
+            ) { on -> if (on) change { DevSettings.setAuthForever(context, true) } else confirmAuthTimeout = true }
         }
-
-        address?.let { ConnectCard("adb connect $it") }
-
-        val allOn = state.allOn
-        Button(
-            onClick = { change { if (allOn) DevSettings.setAllOff(context) else DevSettings.setAllOn(context) } },
-            enabled = state.canWrite,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(if (allOn) "Turn everything off" else "Turn everything on") }
-
-        OutlinedButton(
-            onClick = { context.startActivity(DevSettings.wirelessSettingsIntent()) },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("Pair a new computer…") }
 
         Card {
             LinkRow(
@@ -204,6 +214,21 @@ private fun MainScreen() {
                 },
             ) { context.startActivity(DevSettings.btSnoopSettingsIntent()) }
         }
+
+        address?.let { ConnectCard("adb connect $it") }
+
+
+        val allOn = state.allOn
+        Button(
+            onClick = { change { if (allOn) DevSettings.setAllOff(context) else DevSettings.setAllOn(context) } },
+            enabled = state.canWrite,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(if (allOn) "Turn everything off" else "Turn everything on") }
+
+        OutlinedButton(
+            onClick = { context.startActivity(DevSettings.wirelessSettingsIntent()) },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Pair a new computer…") }
 
         if (Build.VERSION.SDK_INT >= 33) {
             OutlinedButton(onClick = { requestDevModeTile(context) }, modifier = Modifier.fillMaxWidth()) {
